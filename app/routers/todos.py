@@ -49,9 +49,23 @@ async def update_todo(todo:TodoCreate,todo_id:int)->dict:
 
 @router.patch("/{todo_id}")
 async def update_status_todo(todo_id:int)->dict:
-    pass
+    for index, existing_todo in enumerate(todo_db):
+        if existing_todo.id == todo_id:
+            existing_todo.completed = not existing_todo.completed
+            return {"message":"Todo status updated successfully"}
+    
+    raise HTTPException(
+        status_code=status.HTTP_404_NOT_FOUND,
+        detail={"message":"Todo not found"}
+    )
     
 @router.get("/{todo_id}")
 async def read_todo(todo_id:int)->TodoResponse:
-    return todo_db[todo_id]
+        for index, todo in enumerate(todo_db):
+            if todo.id == todo_id:
+                return todo
     
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail={"message":"Todo not found"}
+        )
