@@ -1,13 +1,16 @@
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, HTTPException, status, Depends
 from app.schemas.todos import TodoBase, Tags, TodoCreate, TodoResponse, TodoUpdate
+from app.dependencies.common import pagination
 router = APIRouter(prefix='/todos', tags=['todos'])
 
 todo_db: list[TodoResponse] = []
 next_id: int = 1
 
 @router.get("/")
-async def read_all_todos()->list[TodoResponse]:
-    return todo_db
+async def read_all_todos(pagination: dict[str, int] = Depends(pagination))->list[TodoResponse]:
+    skip = pagination["skip"]
+    limit = pagination["limit"]
+    return todo_db[skip:skip+limit]
 
 @router.post("/",status_code=status.HTTP_201_CREATED)
 async def create_todo(todo:TodoCreate)->TodoResponse:
