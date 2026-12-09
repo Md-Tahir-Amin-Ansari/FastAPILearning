@@ -1,0 +1,1 @@
+App-wide utilities and config that aren't tied to a single feature—like security.py (password hashing & JWTs), config.py (.env settings later in Phase 4), and exceptions.py.

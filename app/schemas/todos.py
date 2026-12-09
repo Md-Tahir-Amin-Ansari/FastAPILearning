@@ -2,7 +2,8 @@ from pydantic import BaseModel, Field
 from enum import Enum
 from typing import Optional
 from datetime import date
-
+# name(something,something,..) means that name is 
+# inherting from everything inside bracket
 class Priority(str, Enum):
     LOW='low'
     MEDIUM='medium'
