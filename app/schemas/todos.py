@@ -30,6 +30,7 @@ class TodoCreate(TodoBase):
 
 class TodoResponse(TodoBase):
     id: int
+    owner_id: int
 
 class TodoUpdate(BaseModel):
     title: str | None = None

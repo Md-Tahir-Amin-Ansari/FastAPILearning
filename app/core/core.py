@@ -16,7 +16,7 @@ def hash_password(password: str)-> str:
 def verify_password(plain_password:str,hashed_password:str)->bool:
     plain_password_bytes = plain_password.encode('utf-8')
     hashed_password_bytes = hashed_password.encode('utf-8')
-    result = bcrypt.checkpw(plain_password_bytes,hash_password_bytes)
+    result = bcrypt.checkpw(plain_password_bytes,hashed_password_bytes)
     return result
 
 def create_access_token(data: dict, expires_delta: timedelta | None = None)->str:

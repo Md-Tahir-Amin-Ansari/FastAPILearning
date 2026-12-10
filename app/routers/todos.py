@@ -1,22 +1,26 @@
 from fastapi import APIRouter, HTTPException, status, Depends
 from app.schemas.todos import TodoBase, Tags, TodoCreate, TodoResponse, TodoUpdate
 from app.dependencies.common import pagination
+from app.dependencies.auth import authenticate
+
 router = APIRouter(prefix='/todos', tags=['todos'])
 
 todo_db: list[TodoResponse] = []
 next_id: int = 1
 
 @router.get("/")
-async def read_all_todos(pagination: dict[str, int] = Depends(pagination))->list[TodoResponse]:
+async def read_all_todos(pagination: dict[str, int] = Depends(pagination), current_user: dict = Depends(authenticate))->list[TodoResponse]:
     skip = pagination["skip"]
     limit = pagination["limit"]
-    return todo_db[skip:skip+limit]
+    todos_of_user = [user_todo for user_todo in todo_db if user_todo.owner_id==current_user["id"]]
+    return todos_of_user[skip:skip+limit]
 
 @router.post("/",status_code=status.HTTP_201_CREATED)
-async def create_todo(todo:TodoCreate)->TodoResponse:
+async def create_todo(todo:TodoCreate, current_user: dict = Depends(authenticate))->TodoResponse:
     global next_id
     new_todo = TodoResponse(
         id = next_id,
+        owner_id = current_user["id"],
         **todo.model_dump()
     )
 
@@ -26,9 +30,9 @@ async def create_todo(todo:TodoCreate)->TodoResponse:
     return new_todo
 
 @router.delete("/{todo_id}")
-async def delete_todo(todo_id:int)->dict:
+async def delete_todo(todo_id:int, current_user: dict = Depends(authenticate))->dict:
     for index, todo in enumerate(todo_db):
-        if todo.id == todo_id:
+        if todo.id == todo_id and todo.owner_id == current_user["id"]:
             todo_db.pop(index)
             return {"message":"Todo deleted successfully"}
     
@@ -38,10 +42,10 @@ async def delete_todo(todo_id:int)->dict:
     )
 
 @router.put("/{todo_id}")
-async def update_todo(todo:TodoCreate,todo_id:int)->dict:
+async def update_todo(todo:TodoCreate,todo_id:int, current_user: dict = Depends(authenticate))->dict:
     for index, existing_todo in enumerate(todo_db):
-        if existing_todo.id == todo_id:
-            updated_todo = TodoResponse(id=existing_todo.id,**todo.model_dump())
+        if existing_todo.id == todo_id and existing_todo.owner_id == current_user["id"]:
+            updated_todo = TodoResponse(id=existing_todo.id, owner_id= current_user["id"],**todo.model_dump())
             todo_db[index] = updated_todo
             return {"message":"Todo updated successfully"}
     
@@ -51,9 +55,9 @@ async def update_todo(todo:TodoCreate,todo_id:int)->dict:
     )
 
 @router.patch("/{todo_id}")
-async def update_status_todo(todo_id:int)->dict:
+async def update_status_todo(todo_id:int, current_user: dict = Depends(authenticate))->dict:
     for index, existing_todo in enumerate(todo_db):
-        if existing_todo.id == todo_id:
+        if existing_todo.id == todo_id and existing_todo.owner_id == current_user["id"]:
             existing_todo.completed = not existing_todo.completed
             return {"message":"Todo status updated successfully"}
     
@@ -63,9 +67,9 @@ async def update_status_todo(todo_id:int)->dict:
     )
     
 @router.get("/{todo_id}")
-async def read_todo(todo_id:int)->TodoResponse:
+async def read_todo(todo_id:int, current_user: dict = Depends(authenticate))->TodoResponse:
         for index, todo in enumerate(todo_db):
-            if todo.id == todo_id:
+            if todo.id == todo_id and todo.owner_id == current_user["id"]:
                 return todo
     
         raise HTTPException(
