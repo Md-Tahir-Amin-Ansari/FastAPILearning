@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ConfigDict
 from enum import Enum
 from typing import Optional
 from datetime import date
@@ -9,7 +9,7 @@ from app.core.enums import Priority, Tags
 
 class TodoBase(BaseModel):
     title: str
-    description: str
+    description: str | None = None
     completed: bool = False
     priority: Priority = Priority.MEDIUM
     due_date: date | None = None
@@ -18,9 +18,12 @@ class TodoBase(BaseModel):
 class TodoCreate(TodoBase):
     pass
 
+# Allows Pydantic to read SQLAlchemy objects using dot notation (todo.title)
+# instead of expecting a plain dict (todo["title"]).
 class TodoResponse(TodoBase):
     id: int
     owner_id: int
+    model_config = ConfigDict(from_attributes=True)
 
 class TodoUpdate(BaseModel):
     title: str | None = None
